@@ -1,54 +1,41 @@
 package es.huellas.net
 
 import es.huellas.service.HuellasService
-import java.io.Closeable
 import java.io.IOException
 import java.net.ServerSocket
-import java.net.Socket
-import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
+/**
+ * Servidor de sockets de la aplicación. Atiende a cada cliente en un hilo distinto.
+ *
+ * @param servicio reglas de negocio, las mismas para todos los clientes
+ */
 class Servidor(private val servicio: HuellasService) {
 
-    private val hilos = Executors.newCachedThreadPool()
-    private val clientes = mutableListOf<Socket>()
-    private lateinit var serverSocket: ServerSocket
+    // Con el puerto 0 es el sistema quien elige uno que esté libre.
+    private val serverSocket = ServerSocket(0)
 
-    val puerto: Int get() = serverSocket.localPort
+    /** Puerto al que se tienen que conectar los clientes. */
+    val puerto: Int = serverSocket.localPort
 
-    fun iniciar(puerto: Int) {
-        serverSocket = ServerSocket(puerto)
-        Thread(::aceptar, "servidor-huellas").start()
-    }
-
-    private fun aceptar() {
-        while (!serverSocket.isClosed) {
-            try {
-                val cliente = serverSocket.accept()
-                synchronized(clientes) { clientes.add(cliente) }
-                hilos.execute(ManejadorCliente(cliente, servicio))
-            } catch (e: IOException) {
-                if (!serverSocket.isClosed) {
-                    println("Error al aceptar un cliente: ${e.message}")
+    /** Empieza a aceptar clientes, en segundo plano para no bloquear a quien lo arranca. */
+    fun iniciar() {
+        thread(name = "servidor-huellas") {
+            while (!serverSocket.isClosed) {
+                try {
+                    val cliente = serverSocket.accept()
+                    thread { ManejadorCliente(cliente, servicio).atender() }
+                } catch (e: IOException) {
+                    println("Servidor: ${e.message}")
                 }
             }
         }
     }
 
-    fun detener() {
-        cerrar(serverSocket)
-        synchronized(clientes) {
-            // Hay que cerrar los sockets: un hilo bloqueado leyendo no atiende a la interrupción.
-            clientes.forEach { cerrar(it) }
-            clientes.clear()
-        }
-        hilos.shutdownNow()
-    }
-
-    private fun cerrar(recurso: Closeable) {
-        try {
-            recurso.close()
-        } catch (e: IOException) {
-            println("Error al cerrar: ${e.message}")
-        }
-    }
+    /**
+     * Deja de aceptar clientes nuevos. Los que ya estaban conectados siguen hasta que se marchan.
+     *
+     * Solo lo usan las pruebas: en el móvil, el servidor funciona mientras la aplicación esté abierta.
+     */
+    fun detener() = serverSocket.close()
 }

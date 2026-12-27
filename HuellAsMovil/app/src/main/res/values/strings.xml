@@ -3,28 +3,77 @@
     <string name="app_name">HuellAs</string>
     <string name="lema">Dueños, refugios y veterinarios</string>
 
+    <!-- Campos de los formularios -->
+    <string name="nombre">Nombre</string>
     <string name="email">Email</string>
     <string name="password">Contraseña</string>
-    <string name="ayuda_password">Mínimo 8 caracteres</string>
-    <string name="nombre">Nombre</string>
+    <string name="password_nueva">Contraseña (mínimo 8 caracteres)</string>
     <string name="telefono">Teléfono</string>
+    <string name="direccion">Dirección</string>
+    <string name="edad">Edad</string>
     <string name="especie">Especie</string>
     <string name="raza">Raza (opcional)</string>
-    <string name="edad">Edad</string>
+    <string name="capacidad">Número de plazas</string>
+    <string name="importe">Importe en euros</string>
+    <string name="titulo">Título</string>
+    <string name="descripcion">Descripción</string>
+    <string name="guardar">Guardar</string>
+    <string name="cancelar">Cancelar</string>
 
+    <!-- Acceso y registro -->
     <string name="entrar">Entrar</string>
     <string name="ir_a_registro">¿No tienes cuenta? Regístrate</string>
     <string name="crear_cuenta">Crear cuenta</string>
     <string name="registrarse">Registrarse</string>
     <string name="volver">Volver</string>
-
-    <string name="mis_mascotas">Mis mascotas</string>
-    <string name="sesion_de">Sesión de %1$s</string>
-    <string name="sin_mascotas">Todavía no has registrado ninguna mascota</string>
-    <string name="registrar_mascota">Registrar mascota</string>
     <string name="cerrar_sesion">Cerrar sesión</string>
-    <string name="guardar">Guardar</string>
-    <string name="cancelar">Cancelar</string>
-    <string name="anio">año</string>
-    <string name="anios">años</string>
+
+    <!-- Mascotas -->
+    <string name="mascotas">Mascotas</string>
+    <string name="mis_mascotas">Mis mascotas</string>
+    <string name="sin_mascotas">Todavía no tienes ninguna mascota</string>
+    <string name="registrar_mascota">Registrar</string>
+    <plurals name="anios">
+        <item quantity="one">%d año</item>
+        <item quantity="other">%d años</item>
+    </plurals>
+
+    <!-- Adopciones -->
+    <string name="adoptar">Adoptar</string>
+    <string name="en_adopcion">Animales en adopción</string>
+    <string name="sin_adopcion">Ahora mismo no hay animales en adopción</string>
+    <string name="solicitar">Solicitar adopción</string>
+    <string name="solicitado">Ya solicitado</string>
+    <string name="mis_solicitudes">Mis solicitudes</string>
+    <string name="solicitudes">Solicitudes de adopción</string>
+    <string name="sin_solicitudes">No hay ninguna solicitud</string>
+    <string name="aprobar">Aprobar</string>
+    <string name="rechazar">Rechazar</string>
+    <string name="publicar_adopcion">Publicar en adopción</string>
+
+    <!-- Refugios -->
+    <string name="refugios">Refugios</string>
+    <string name="sin_refugios">Todavía no hay ningún refugio</string>
+    <string name="nuevo_refugio">Nuevo refugio</string>
+    <string name="plazas">Plazas libres: %1$d de %2$d</string>
+    <string name="gestionar">Gestionar</string>
+    <string name="animales">Animales</string>
+    <string name="sin_animales">No hay ningún animal acogido</string>
+    <string name="acoger">Acoger animal</string>
+    <string name="cuidadores">Cuidadores</string>
+    <string name="sin_cuidadores">No hay ningún cuidador</string>
+    <string name="anadir_cuidador">Añadir cuidador</string>
+
+    <!-- Donaciones -->
+    <string name="donar">Donar</string>
+    <string name="donaciones">Donaciones</string>
+    <string name="sin_donaciones">Todavía no hay donaciones</string>
+    <string name="recaudado">Recaudado: %1$.2f €</string>
+    <string name="euros">%1$.2f €</string>
+
+    <!-- Voluntariado -->
+    <string name="voluntariado">Voluntariado</string>
+    <string name="sin_ofertas">No hay ofertas abiertas</string>
+    <string name="nueva_oferta">Publicar oferta</string>
+    <string name="cerrar_oferta">Cerrar oferta</string>
 </resources>

@@ -11,11 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-private val Morado = Color(0xFF4A4FBF)
-
-private val ColoresClaro = lightColorScheme(primary = Morado)
+private val ColoresClaro = lightColorScheme(primary = Color(0xFF4A4FBF))
 private val ColoresOscuro = darkColorScheme(primary = Color(0xFF9FA3F0))
 
+/**
+ * Colores de la aplicación. Desde Android 12 se usan los del fondo de pantalla del móvil; en versiones
+ * anteriores, el morado de HuellAs.
+ */
 @Composable
 fun HuellAsTema(oscuro: Boolean = isSystemInDarkTheme(), contenido: @Composable () -> Unit) {
     val contexto = LocalContext.current

@@ -1,149 +1,139 @@
 package es.huellas
 
-import es.huellas.repository.AnimalRepository
-import es.huellas.repository.DuenoRepository
-import es.huellas.service.HuellasService
+import es.huellas.model.EstadoAnimal
+import es.huellas.model.Rol
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
-class HuellasServiceTest {
-
-    @get:Rule
-    val carpeta = TemporaryFolder()
-
-    private lateinit var servicio: HuellasService
-
-    @Before
-    fun preparar() {
-        servicio = nuevoServicio()
-    }
-
-    private fun nuevoServicio() =
-        HuellasService(DuenoRepository(carpeta.root), AnimalRepository(carpeta.root))
-
-    private fun errorAlRegistrar(nombre: String?, email: String?, password: String?, telefono: String?) =
-        try {
-            servicio.registrar(nombre, email, password, telefono)
-            "no fallo"
-        } catch (e: IllegalArgumentException) {
-            e.message
-        }
+/** Cuentas y mascotas: lo que ya hacía la aplicación en el Sprint 1, ahora sobre la base de datos. */
+class HuellasServiceTest : PruebaBase() {
 
     @Test
-    fun registroCorrecto() {
-        val dueno = servicio.registrar("Alvaro", "Alvaro@Huellas.ES", "Huellas2026", "926 123 456")
-        assertEquals(1, dueno.id)
-        assertEquals("alvaro@huellas.es", dueno.email)
-        assertEquals("926123456", dueno.telefono)
+    fun elRegistroGuardaLosDatosLimpios() {
+        servicio.registrar(
+            datosUsuario(email = " Ana@Huellas.ES ", rol = Rol.CUIDADOR).copy(telefono = "926 123 456")
+        )
+
+        val ana = servicio.login("ana@huellas.es", CLAVE)
+        assertEquals("ana@huellas.es", ana.email)
+        assertEquals("926123456", ana.telefono)
+        assertEquals(Rol.CUIDADOR, ana.rol)
     }
 
     @Test
-    fun losIdsSonCorrelativos() {
-        assertEquals(1, servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456").id)
-        assertEquals(2, servicio.registrar("Ana", "b@huellas.es", "Clave1234", "926123456").id)
+    fun noSeRepiteElEmail() {
+        servicio.registrar(datosUsuario("ana@huellas.es"))
+        seRechaza("Ya existe un usuario con ese email") { servicio.registrar(datosUsuario("ANA@huellas.es")) }
     }
 
     @Test
-    fun noSeAdmitenDosCuentasConElMismoEmail() {
-        servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        assertEquals("Ya existe un usuario con ese email",
-            errorAlRegistrar("Otro", "A@HUELLAS.ES", "Clave1234", "926123456"))
+    fun faltanDatosDeLaCuenta() {
+        seRechaza("El nombre es obligatorio") { servicio.registrar(datosUsuario().copy(nombre = "  ")) }
+        seRechaza("La dirección es obligatoria") { servicio.registrar(datosUsuario().copy(direccion = "")) }
     }
 
     @Test
-    fun emailInvalido() {
-        listOf("sin-arroba", "a@", "@huellas.es", "a@huellas").forEach {
-            assertEquals("El email no es válido",
-                errorAlRegistrar("Alvaro", it, "Clave1234", "926123456"))
+    fun emailsNoValidos() {
+        listOf("sin-arroba", "a@", "@huellas.es", "a@huellas").forEach { email ->
+            seRechaza("El email no es válido") { servicio.registrar(datosUsuario().copy(email = email)) }
         }
     }
 
     @Test
-    fun contrasenaCorta() {
-        assertEquals("La contraseña debe tener al menos 8 caracteres",
-            errorAlRegistrar("Alvaro", "a@huellas.es", "corta", "926123456"))
-    }
-
-    @Test
-    fun telefonoInvalido() {
-        assertEquals("El teléfono debe tener entre 9 y 15 dígitos",
-            errorAlRegistrar("Alvaro", "a@huellas.es", "Clave1234", "12345678"))
-        assertEquals("El teléfono debe tener entre 9 y 15 dígitos",
-            errorAlRegistrar("Alvaro", "a@huellas.es", "Clave1234", "letras"))
-    }
-
-    @Test
-    fun nombreObligatorio() {
-        assertEquals("El nombre es obligatorio",
-            errorAlRegistrar("  ", "a@huellas.es", "Clave1234", "926123456"))
-    }
-
-    @Test
-    fun loginCorrecto() {
-        val alta = servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        assertEquals(alta.id, servicio.login(" A@Huellas.ES ", "Clave1234").id)
-    }
-
-    @Test
-    fun elErrorDeLoginEsIgualFalleElEmailOLaPassword() {
-        servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        val passwordMala = try {
-            servicio.login("a@huellas.es", "otra"); ""
-        } catch (e: IllegalArgumentException) {
-            e.message
+    fun telefonosNoValidos() {
+        listOf("12345678", "1234567890123456", "letras").forEach { telefono ->
+            seRechaza("El teléfono debe tener entre 9 y 15 dígitos") {
+                servicio.registrar(datosUsuario().copy(telefono = telefono))
+            }
         }
-        val emailInexistente = try {
-            servicio.login("nadie@huellas.es", "Clave1234"); ""
-        } catch (e: IllegalArgumentException) {
-            e.message
+    }
+
+    @Test
+    fun laContrasenaNecesitaOchoCaracteres() {
+        seRechaza("La contraseña debe tener al menos 8 caracteres") {
+            servicio.registrar(datosUsuario().copy(password = "1234567"))
         }
-        assertEquals(passwordMala, emailInexistente)
-        assertEquals("Email o contraseña incorrectos", passwordMala)
+        servicio.registrar(datosUsuario().copy(password = "12345678"))
     }
 
     @Test
-    fun altaYListadoDeMascotas() {
-        val dueno = servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        servicio.registrarMascota(dueno.id, "Toby", "Perro", "Mestizo", 3)
-        servicio.registrarMascota(dueno.id, "Luna", "Gato", "", 2)
-
-        assertEquals(2, servicio.listarMascotas(dueno.id).size)
-        assertEquals("Toby", servicio.listarMascotas(dueno.id)[0].nombre)
+    fun edadesLimiteDeUnaCuenta() {
+        listOf(13, 121).forEach { edad ->
+            seRechaza("La edad debe estar entre 14 y 120 años") { servicio.registrar(datosUsuario(edad = edad)) }
+        }
+        servicio.registrar(datosUsuario("joven@huellas.es", edad = 14))
+        servicio.registrar(datosUsuario("mayor@huellas.es", edad = 120))
     }
 
     @Test
-    fun cadaDuenoVeSoloSusMascotas() {
-        val alvaro = servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        val ana = servicio.registrar("Ana", "b@huellas.es", "Clave1234", "926123456")
-        servicio.registrarMascota(alvaro.id, "Toby", "Perro", "", 3)
-
-        assertEquals(1, servicio.listarMascotas(alvaro.id).size)
-        assertTrue(servicio.listarMascotas(ana.id).isEmpty())
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun mascotaDeUnDuenoQueNoExiste() {
-        servicio.registrarMascota(99, "Toby", "Perro", "", 3)
+    fun elLoginIgnoraMayusculasYEspaciosEnElEmail() {
+        servicio.registrar(datosUsuario("ana@huellas.es"))
+        assertEquals("ana", servicio.login("  ANA@Huellas.es ", CLAVE).nombre)
     }
 
     @Test
-    fun unAltaRechazadaNoDejaRastro() {
-        errorAlRegistrar("Alvaro", "mal-email", "Clave1234", "926123456")
-        assertEquals(1, servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456").id)
+    fun elErrorDelLoginNoDiceQueHaFallado() {
+        servicio.registrar(datosUsuario("ana@huellas.es"))
+        seRechaza("Email o contraseña incorrectos") { servicio.login("ana@huellas.es", "OtraClave") }
+        seRechaza("Email o contraseña incorrectos") { servicio.login("nadie@huellas.es", CLAVE) }
     }
 
     @Test
-    fun losDatosSobrevivenAlReinicio() {
-        val dueno = servicio.registrar("Alvaro", "a@huellas.es", "Clave1234", "926123456")
-        servicio.registrarMascota(dueno.id, "Toby", "Perro", "Mestizo", 3)
+    fun laContrasenaSeGuardaCifradaYNoSaleDelServicio() {
+        servicio.registrar(datosUsuario("ana@huellas.es"))
+        servicio.registrar(datosUsuario("luis@huellas.es"))
 
-        val otro = nuevoServicio()
-        val recuperado = otro.login("a@huellas.es", "Clave1234")
-        assertEquals(1, otro.listarMascotas(recuperado.id).size)
-        assertEquals("Toby", otro.listarMascotas(recuperado.id)[0].nombre)
+        val guardada = bd.usuarioDAO().buscarPorEmail("ana@huellas.es")!!.password
+        assertEquals(64, guardada.length)
+        assertFalse(guardada.contains(CLAVE))
+        assertFalse(guardada == bd.usuarioDAO().buscarPorEmail("luis@huellas.es")!!.password)
+        assertEquals("", servicio.login("ana@huellas.es", CLAVE).password)
+    }
+
+    @Test
+    fun unaMascotaNuevaQuedaEnCasaConSuDueno() {
+        val ana = entrarComo("ana@huellas.es")
+        servicio.registrarMascota(ana, datosAnimal(" Toby "))
+
+        val toby = servicio.listarMascotas(ana).single()
+        assertEquals("Toby", toby.nombre)
+        assertEquals(EstadoAnimal.EN_CASA, toby.estado)
+        assertEquals(ana.id, toby.idDueno)
+    }
+
+    @Test
+    fun cadaUnoVeSoloSusMascotas() {
+        val ana = entrarComo("ana@huellas.es")
+        val luis = entrarComo("luis@huellas.es")
+        servicio.registrarMascota(ana, datosAnimal())
+
+        assertEquals(1, servicio.listarMascotas(ana).size)
+        assertTrue(servicio.listarMascotas(luis).isEmpty())
+    }
+
+    @Test
+    fun mascotasConDatosNoValidos() {
+        val ana = entrarComo("ana@huellas.es")
+        seRechaza("El nombre del animal es obligatorio") {
+            servicio.registrarMascota(ana, datosAnimal(nombre = " "))
+        }
+        seRechaza("La especie del animal es obligatoria") {
+            servicio.registrarMascota(ana, datosAnimal().copy(especie = ""))
+        }
+        listOf(-1, 41).forEach { edad ->
+            seRechaza("La edad debe estar entre 0 y 40 años") {
+                servicio.registrarMascota(ana, datosAnimal(edad = edad))
+            }
+        }
+    }
+
+    @Test
+    fun seAceptanLasEdadesLimiteDeUnaMascota() {
+        val ana = entrarComo("ana@huellas.es")
+        servicio.registrarMascota(ana, datosAnimal("Cachorro", edad = 0))
+        servicio.registrarMascota(ana, datosAnimal("Tortuga", edad = 40))
+        assertEquals(2, servicio.listarMascotas(ana).size)
     }
 }
